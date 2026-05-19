@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WordFill — 英文單字填空練習</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1209;
+    --paper: #f5f0e8;
+    --cream: #ede7d3;
+    --amber: #c8832a;
+    --amber-light: #e8a84a;
+    --amber-pale: #f9ead0;
+    --red: #c0392b;
+    --green: #2d7a47;
+    --green-pale: #d4eddf;
+    --red-pale: #fce8e6;
+    --shadow: rgba(26,18,9,0.12);
+    --shadow-deep: rgba(26,18,9,0.22);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 10% 10%, rgba(200,131,42,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse at 90% 90%, rgba(200,131,42,0.05) 0%, transparent 60%);
+  }
+
+  /* Paper texture lines */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      transparent, transparent 27px,
+      rgba(200,131,42,0.08) 28px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .logo-badge {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--amber-light);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 2px;
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(42px, 8vw, 68px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: var(--ink);
+  }
+
+  h1 span {
+    color: var(--amber);
+  }
+
+  .subtitle {
+    margin-top: 10px;
+    font-size: 15px;
+    font-weight: 300;
+    color: #6b5c40;
+    letter-spacing: 0.3px;
+  }
+
+  /* ---- SETUP PANEL ---- */
+  .setup-panel {
+    background: white;
+    border: 1.5px solid var(--cream);
+    border-radius: 12px;
+    padding: 36px;
+    box-shadow: 0 4px 24px var(--shadow);
+    margin-bottom: 32px;
+  }
+
+  .setup-panel h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    color: var(--ink);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 520px) {
+    .form-row { grid-template-columns: 1fr; }
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .form-group label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8a7055;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .form-group select,
+  .form-group input[type="text"] {
+    background: var(--paper);
+    border: 1.5px solid var(--cream);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .form-group select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a7055'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  .form-group select:focus,
+  .form-group input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(200,131,42,0.12);
+  }
+
+  .topic-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .chip {
+    background: var(--paper);
+    border: 1.5px solid var(--cream);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #6b5c40;
+  }
+
+  .chip:hover { border-color: var(--amber); color: var(--amber); }
+  .chip.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--amber-light);
+    font-weight: 500;
+  }
+
+  /* ---- GENERATE BUTTON ---- */
+  .btn-generate {
+    width: 100%;
+    background: var(--ink);
+    color: var(--amber-light);
+    border: none;
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .btn-generate:hover:not(:disabled) {
+    background: #2d2015;
+    box-shadow: 0 6px 20px var(--shadow-deep);
+    transform: translateY(-1px);
+  }
+
+  .btn-generate:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* Shimmer effect while loading */
+  .btn-generate.loading::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(232,168,74,0.2) 50%, transparent 100%);
+    animation: shimmer 1.2s infinite;
+  }
+  @keyframes shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+
+  /* ---- QUIZ AREA ---- */
+  .quiz-area {
+    display: none;
+  }
+
+  .quiz-area.visible { display: block; }
+
+  .quiz-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .quiz-meta-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8a7055;
+  }
+
+  .score-pill {
+    background: var(--ink);
+    color: var(--amber-light);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* ---- QUESTION CARD ---- */
+  .question-card {
+    background: white;
+    border: 1.5px solid var(--cream);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px var(--shadow);
+    transition: box-shadow 0.2s, transform 0.2s;
+    position: relative;
+  }
+
+  .question-card:hover {
+    box-shadow: 0 4px 20px var(--shadow);
+  }
+
+  .q-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--amber);
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .q-sentence {
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+
+  .blank-input {
+    display: inline-block;
+    min-width: 110px;
+    border: none;
+    border-bottom: 2.5px solid var(--amber);
+    background: var(--amber-pale);
+    padding: 2px 10px 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    color: var(--ink);
+    border-radius: 4px 4px 0 0;
+    outline: none;
+    transition: all 0.2s;
+    vertical-align: baseline;
+  }
+
+  .blank-input:focus {
+    background: #fff3d9;
+    border-bottom-color: var(--ink);
+    box-shadow: inset 0 -3px 0 var(--ink);
+  }
+
+  .blank-input.correct {
+    background: var(--green-pale);
+    border-bottom-color: var(--green);
+    color: var(--green);
+  }
+
+  .blank-input.incorrect {
+    background: var(--red-pale);
+    border-bottom-color: var(--red);
+    color: var(--red);
+  }
+
+  .blank-input:disabled { cursor: default; }
+
+  .hint-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .hint-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--cream);
+    padding: 3px 10px;
+    border-radius: 4px;
+    color: #6b5c40;
+    letter-spacing: 0.5px;
+  }
+
+  .feedback-text {
+    font-size: 13px;
+    font-weight: 500;
+    display: none;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .feedback-text.show { display: inline; }
+  .feedback-text.ok { color: var(--green); }
+  .feedback-text.bad { color: var(--red); }
+
+  /* ---- ACTIONS ---- */
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-primary {
+    background: var(--amber);
+    color: white;
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .btn-primary:hover {
+    background: #b5741e;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(200,131,42,0.35);
+  }
+
+  .btn-secondary {
+    background: white;
+    color: var(--ink);
+    border: 1.5px solid var(--cream);
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  /* ---- RESULT BANNER ---- */
+  .result-banner {
+    display: none;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-top: 24px;
+    text-align: center;
+    animation: slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-banner.show { display: block; }
+
+  .result-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 56px;
+    font-weight: 900;
+    color: var(--amber-light);
+    line-height: 1;
+  }
+
+  .result-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #a08c6e;
+    margin-top: 6px;
+    margin-bottom: 16px;
+  }
+
+  .result-msg {
+    font-size: 15px;
+    color: var(--cream);
+    font-weight: 300;
+    margin-bottom: 20px;
+  }
+
+  /* ---- LOADING SKELETON ---- */
+  .skeleton-card {
+    background: white;
+    border: 1.5px solid var(--cream);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .skeleton-line {
+    background: var(--cream);
+    border-radius: 4px;
+    height: 14px;
+    margin-bottom: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skeleton-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.7) 50%, transparent 100%);
+    animation: shimmer 1.4s infinite;
+  }
+
+  .skeleton-line:nth-child(1) { width: 30%; }
+  .skeleton-line:nth-child(2) { width: 100%; }
+  .skeleton-line:nth-child(3) { width: 80%; }
+  .skeleton-line:nth-child(4) { width: 40%; margin-bottom: 0; }
+
+  /* ---- ERROR ---- */
+  .error-box {
+    background: var(--red-pale);
+    border: 1.5px solid #f5c6c2;
+    border-radius: 10px;
+    padding: 18px 22px;
+    color: var(--red);
+    font-size: 14px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .error-box.show { display: block; }
+
+  /* ---- DIVIDER ---- */
+  .divider {
+    border: none;
+    border-top: 1.5px solid var(--cream);
+    margin: 32px 0;
+  }
+
+  /* Entrance animation */
+  .question-card {
+    animation: fadeSlide 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-card:nth-child(1) { animation-delay: 0.05s; }
+  .question-card:nth-child(2) { animation-delay: 0.10s; }
+  .question-card:nth-child(3) { animation-delay: 0.15s; }
+  .question-card:nth-child(4) { animation-delay: 0.20s; }
+  .question-card:nth-child(5) { animation-delay: 0.25s; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo-badge">AI Powered</div>
+    <h1>Word<span>Fill</span></h1>
+    <p class="subtitle">AI 生成英文填空練習 · 貼上即用</p>
+  </header>
+
+  <!-- SETUP PANEL -->
+  <div class="setup-panel">
+    <h2>設定練習內容</h2>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>難度</label>
+        <select id="level">
+          <option value="elementary">初級 (A1–A2)</option>
+          <option value="intermediate" selected>中級 (B1–B2)</option>
+          <option value="advanced">高級 (C1–C2)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>題數</label>
+        <select id="count">
+          <option value="3">3 題</option>
+          <option value="5" selected>5 題</option>
+          <option value="8">8 題</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:20px">
+      <label>主題（點選或自填）</label>
+      <div class="topic-chips" id="topicChips">
+        <span class="chip active" data-topic="daily life">日常生活</span>
+        <span class="chip" data-topic="travel">旅行</span>
+        <span class="chip" data-topic="business">商業</span>
+        <span class="chip" data-topic="science">科學</span>
+        <span class="chip" data-topic="food">飲食</span>
+        <span class="chip" data-topic="technology">科技</span>
+        <span class="chip" data-topic="health">健康</span>
+        <span class="chip" data-topic="environment">環境</span>
+      </div>
+      <input type="text" id="customTopic" placeholder="或輸入自訂主題…" />
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <button class="btn-generate" id="btnGenerate" onclick="generateQuiz()">
+      ✦ 生成填空練習
+    </button>
+  </div>
+
+  <!-- QUIZ AREA -->
+  <div class="quiz-area" id="quizArea">
+    <div class="quiz-meta">
+      <span class="quiz-meta-tag" id="quizMetaText">— 載入中 —</span>
+      <span class="score-pill" id="scorePill" style="display:none">0 / 0</span>
+    </div>
+
+    <div id="questionsContainer"></div>
+
+    <div class="actions" id="quizActions" style="display:none">
+      <button class="btn btn-primary" id="btnCheck" onclick="checkAnswers()">批改答案</button>
+      <button class="btn btn-secondary" onclick="generateQuiz()">重新出題</button>
+    </div>
+
+    <div class="result-banner" id="resultBanner">
+      <div class="result-score" id="resultScore">—</div>
+      <div class="result-label">最終得分</div>
+      <div class="result-msg" id="resultMsg"></div>
+      <button class="btn btn-primary" style="min-width:200px" onclick="generateQuiz()">
+        繼續練習
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Topic chips
+  let selectedTopic = 'daily life';
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      selectedTopic = chip.dataset.topic;
+      document.getElementById('customTopic').value = '';
+    });
+  });
+
+  document.getElementById('customTopic').addEventListener('input', e => {
+    if (e.target.value.trim()) {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      selectedTopic = null;
+    } else {
+      // revert to first chip
+      const first = document.querySelector('.chip');
+      first.classList.add('active');
+      selectedTopic = first.dataset.topic;
+    }
+  });
+
+  // State
+  let quizData = [];
+  let checked = false;
+
+  function getTopic() {
+    const custom = document.getElementById('customTopic').value.trim();
+    return custom || selectedTopic || 'daily life';
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.classList.add('show');
+  }
+
+  function hideError() {
+    document.getElementById('errorBox').classList.remove('show');
+  }
+
+  function showSkeletons(n) {
+    const container = document.getElementById('questionsContainer');
+    container.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      container.innerHTML += `
+        <div class="skeleton-card">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>`;
+    }
+  }
+
+  async function generateQuiz() {
+    hideError();
+    const level = document.getElementById('level').value;
+    const count = parseInt(document.getElementById('count').value);
+    const topic = getTopic();
+
+    const btn = document.getElementById('btnGenerate');
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.textContent = '⏳ AI 生成中…';
+
+    document.getElementById('quizArea').classList.add('visible');
+    document.getElementById('quizActions').style.display = 'none';
+    document.getElementById('resultBanner').classList.remove('show');
+    document.getElementById('scorePill').style.display = 'none';
+    document.getElementById('quizMetaText').textContent = '— 生成中 —';
+    showSkeletons(count);
+    checked = false;
+
+    const levelMap = {
+      elementary: 'A1–A2 elementary level (simple vocabulary)',
+      intermediate: 'B1–B2 intermediate level (everyday and academic vocabulary)',
+      advanced: 'C1–C2 advanced level (sophisticated and nuanced vocabulary)'
+    };
+
+    const prompt = `You are an English vocabulary teacher. Generate exactly ${count} fill-in-the-blank exercises about the topic "${topic}" at ${levelMap[level]}.
+
+RULES:
+- Each sentence has exactly ONE blank marked as _____
+- The blank must be filled with a SINGLE English word
+- Provide the correct answer word
+- Provide a helpful hint (part of speech + brief Chinese definition)
+- Sentences should be natural, interesting, and contextually clear
+
+Respond ONLY with valid JSON, no markdown, no explanation:
+{
+  "exercises": [
+    {
+      "sentence": "The ___ shone brightly last night.",
+      "answer": "moon",
+      "hint": "名詞 — 月亮"
+    }
+  ]
+}`;
+
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error?.message || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const text = data.content.map(b => b.text || '').join('');
+      const clean = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+      quizData = parsed.exercises;
+
+      renderQuestions(quizData, topic, level);
+
+      document.getElementById('quizMetaText').textContent = `主題：${topic} · ${levelMap[level].split('(')[0].trim()}`;
+      document.getElementById('quizActions').style.display = 'flex';
+      document.getElementById('btnCheck').textContent = '批改答案';
+      document.getElementById('btnCheck').disabled = false;
+
+    } catch (e) {
+      showError('⚠ 生成失敗：' + e.message + '。請確認 API Key 是否正確或稍後再試。');
+      document.getElementById('questionsContainer').innerHTML = '';
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.textContent = '✦ 生成填空練習';
+    }
+  }
+
+  function renderQuestions(exercises, topic, level) {
+    const container = document.getElementById('questionsContainer');
+    container.innerHTML = '';
+
+    exercises.forEach((ex, i) => {
+      const parts = ex.sentence.split('_____');
+      const before = parts[0] || '';
+      const after = parts[1] || '';
+
+      container.innerHTML += `
+        <div class="question-card" id="card-${i}">
+          <div class="q-number">No. ${i + 1}</div>
+          <div class="q-sentence">
+            ${escHtml(before)}<input
+              class="blank-input"
+              id="input-${i}"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="？"
+              onkeydown="handleKey(event, ${i})"
+            />${escHtml(after)}
+          </div>
+          <div class="hint-row">
+            <span class="hint-tag">💡 ${escHtml(ex.hint)}</span>
+            <span class="feedback-text" id="fb-${i}"></span>
+          </div>
+        </div>`;
+    });
+
+    // Focus first input
+    setTimeout(() => {
+      const first = document.getElementById('input-0');
+      if (first) first.focus();
+    }, 400);
+  }
+
+  function handleKey(e, i) {
+    if (e.key === 'Enter') {
+      const next = document.getElementById(`input-${i + 1}`);
+      if (next) next.focus();
+      else if (!checked) checkAnswers();
+    }
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function checkAnswers() {
+    if (checked) return;
+    checked = true;
+
+    let correct = 0;
+    quizData.forEach((ex, i) => {
+      const input = document.getElementById(`input-${i}`);
+      const fb = document.getElementById(`fb-${i}`);
+      const userVal = (input.value || '').trim().toLowerCase();
+      const ans = ex.answer.trim().toLowerCase();
+
+      input.disabled = true;
+
+      if (userVal === ans) {
+        correct++;
+        input.classList.add('correct');
+        fb.textContent = '✓ 正確！';
+        fb.className = 'feedback-text show ok';
+      } else {
+        input.classList.add('incorrect');
+        fb.textContent = `✗ 答案：${ex.answer}`;
+        fb.className = 'feedback-text show bad';
+        input.value = input.value; // keep user answer visible
+      }
+    });
+
+    const total = quizData.length;
+    const pct = Math.round((correct / total) * 100);
+
+    document.getElementById('scorePill').style.display = 'inline';
+    document.getElementById('scorePill').textContent = `${correct} / ${total}`;
+
+    document.getElementById('btnCheck').textContent = `已批改 ${correct}/${total} 正確`;
+    document.getElementById('btnCheck').disabled = true;
+
+    const msgs = [
+      [100, '🏆 完美！你太厲害了！'],
+      [80,  '🌟 表現優異，繼續保持！'],
+      [60,  '👍 不錯喔，再練習幾次會更好！'],
+      [40,  '📖 加油！多練習就會進步的！'],
+      [0,   '💪 不用氣餒，繼續努力吧！']
+    ];
+
+    const msg = msgs.find(([threshold]) => pct >= threshold)[1];
+
+    document.getElementById('resultScore').textContent = `${correct} / ${total}`;
+    document.getElementById('resultMsg').textContent = msg;
+    document.getElementById('resultBanner').classList.add('show');
+  }
+</script>
+</body>
+</html>
